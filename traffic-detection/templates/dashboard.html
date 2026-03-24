@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrafficAI — Vehicle Detection Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #06070d;
+      --surface: #0e1120;
+      --border: #1e2235;
+      --accent: #00e5ff;
+      --accent2: #ff3d71;
+      --accent3: #a259ff;
+      --text: #e8eaf2;
+      --muted: #6b7094;
+      --success: #00d084;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* GRID BG */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 20%, transparent 100%);
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb1 { width: 700px; height: 700px; background: rgba(0,229,255,0.06); top: -200px; left: -200px; }
+    .orb2 { width: 500px; height: 500px; background: rgba(162,89,255,0.05); bottom: -100px; right: -100px; }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.015) 2px, rgba(0,0,0,0.015) 4px);
+    }
+
+    /* LAYOUT */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 2rem;
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(6, 7, 13, 0.8);
+      backdrop-filter: blur(16px);
+      border-radius: 16px;
+      margin-bottom: 2rem;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent2);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.4); }
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .nav-info {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 0 1rem;
+      border-right: 1px solid var(--border);
+    }
+
+    .btn-logout {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-logout:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    /* MAIN GRID */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.5rem;
+      margin-bottom: 1.5rem;
+      color: var(--accent);
+    }
+
+    /* UPLOAD SECTION */
+    .upload-area {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      transition: all 0.3s;
+      cursor: pointer;
+      background: rgba(0,229,255,0.02);
+    }
+
+    .upload-area.drag-over {
+      border-color: var(--accent);
+      background: rgba(0,229,255,0.08);
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .upload-text {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    /* CONTROLS */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .control-group label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .control-group input {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .control-group input:focus {
+      border-color: var(--accent);
+      background: rgba(0,229,255,0.05);
+      box-shadow: 0 0 0 3px rgba(0,229,255,0.1);
+    }
+
+    /* BUTTONS */
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 1rem 1.5rem;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .btn-primary:hover {
+      background: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0,229,255,0.3);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary.loading {
+      pointer-events: none;
+      opacity: 0.8;
+    }
+
+    /* PREVIEW */
+    .preview-section {
+      display: none;
+      margin-top: 1.5rem;
+    }
+
+    .preview-section.active {
+      display: block;
+    }
+
+    .preview-image {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      max-height: 400px;
+      object-fit: cover;
+    }
+
+    /* RESULTS */
+    .results-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+      .results-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .result-card {
+      background: rgba(0,229,255,0.05);
+      border: 1px solid rgba(0,229,255,0.2);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .result-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+
+    .result-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    /* DETECTIONS LIST */
+    .detections-list {
+      margin-top: 1.5rem;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .detection-item {
+      background: rgba(162,89,255,0.1);
+      border: 1px solid rgba(162,89,255,0.2);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .detection-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      color: var(--accent3);
+    }
+
+    .detection-confidence {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    /* STATS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .stat-box {
+      background: rgba(0,229,255,0.05);
+      border: 1px solid rgba(0,229,255,0.2);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--success);
+    }
+
+    /* STATUS */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-family: 'Space Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .status-badge.online {
+      background: rgba(0,208,132,0.2);
+      color: var(--success);
+      border: 1px solid rgba(0,208,132,0.4);
+    }
+
+    .status-badge.offline {
+      background: rgba(255,61,113,0.2);
+      color: var(--accent2);
+      border: 1px solid rgba(255,61,113,0.4);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      animation: status-pulse 2s infinite;
+    }
+
+    .status-badge.online .status-dot {
+      background: var(--success);
+    }
+
+    .status-badge.offline .status-dot {
+      background: var(--accent2);
+    }
+
+    @keyframes status-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* LOADING */
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(0,229,255,0.3);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ERROR */
+    .error-box {
+      background: rgba(255,61,113,0.1);
+      border: 1px solid rgba(255,61,113,0.3);
+      border-radius: 10px;
+      padding: 1rem;
+      color: var(--accent2);
+      font-size: 0.9rem;
+      margin-top: 1rem;
+    }
+
+    /* SUCCESS */
+    .success-box {
+      background: rgba(0,208,132,0.1);
+      border: 1px solid rgba(0,208,132,0.3);
+      border-radius: 10px;
+      padding: 1rem;
+      color: var(--success);
+      font-size: 0.9rem;
+      margin-top: 1rem;
+    }
+
+    .annotated-section {
+      margin-top: 1.5rem;
+    }
+
+    .annotated-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      color: var(--accent3);
+      margin-bottom: 1rem;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="container">
+  <nav>
+    <a href="index.html" class="logo">
+      <div class="logo-dot"></div>
+      TrafficAI — Detection
+    </a>
+    <div class="nav-right">
+      <div class="nav-info">
+        Status: <span id="apiStatus">Checking...</span>
+      </div>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="dashboard-grid">
+    <!-- UPLOAD SECTION -->
+    <div class="card">
+      <div class="card-title">🚗 Vehicle Detection</div>
+
+      <div class="upload-area" id="uploadArea" onclick="triggerFileInput()">
+        <div class="upload-icon">📤</div>
+        <div class="upload-text">Drag and drop your image here</div>
+        <div class="upload-hint">or click to browse</div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+
+      <div class="controls">
+        <div class="control-group">
+          <label>Confidence Threshold</label>
+          <input type="range" id="confidence" min="0.1" max="1" step="0.05" value="0.45">
+          <span style="font-size: 0.8rem; color: var(--muted);" id="confValue">0.45</span>
+        </div>
+        <div class="control-group">
+          <label>IoU Threshold</label>
+          <input type="range" id="iou" min="0.1" max="1" step="0.05" value="0.50">
+          <span style="font-size: 0.8rem; color: var(--muted);" id="iouValue">0.50</span>
+        </div>
+      </div>
+
+      <div class="preview-section" id="previewSection">
+        <img id="previewImage" class="preview-image" alt="Preview">
+      </div>
+
+      <button class="btn-primary" id="detectBtn" onclick="runDetection()" style="display: none;">
+        <span class="btn-text">⚡ Detect Vehicles</span>
+      </button>
+
+      <div id="errorBox"></div>
+      <div id="successBox"></div>
+    </div>
+
+    <!-- RESULTS SECTION -->
+    <div class="card">
+      <div class="card-title">📊 Detection Results</div>
+
+      <div class="stats-grid" id="statsGrid" style="display: none;">
+        <div class="stat-box">
+          <div class="stat-label">Total Detections</div>
+          <div class="stat-value" id="totalDetections">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Latency</div>
+          <div class="stat-value" id="latency">0ms</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">FPS</div>
+          <div class="stat-value" id="fps">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Image Size</div>
+          <div class="stat-value" id="imageSize">0×0</div>
+        </div>
+      </div>
+
+      <div id="classCountsContainer" style="display: none; margin-top: 1.5rem;">
+        <div style="font-family: 'Syne', sans-serif; font-weight: 600; color: var(--accent3); margin-bottom: 1rem;">Vehicle Classes Detected</div>
+        <div id="classCountsList"></div>
+      </div>
+
+      <div class="detections-list" id="detectionsList" style="display: none;"></div>
+
+      <div id="loadingBox" style="display: none; text-align: center; padding: 1rem;">
+        <div class="spinner"></div>
+        <div style="margin-top: 1rem; color: var(--muted);">Processing...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANNOTATED IMAGE -->
+  <div class="card">
+    <div class="annotated-title">✅ Annotated Results</div>
+    <div id="annotatedContainer" style="display: none;">
+      <img id="annotatedImage" style="width: 100%; border-radius: 12px; border: 1px solid var(--border);">
+    </div>
+    <div id="noAnnotated" style="text-align: center; padding: 2rem; color: var(--muted);">
+      Upload an image and run detection to see results
+    </div>
+  </div>
+
+  <!-- API STATUS -->
+  <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(0,229,255,0.05); border: 1px solid rgba(0,229,255,0.2); border-radius: 12px;">
+    <div style="font-family: 'Space Mono', monospace; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem;">API Health</div>
+    <div id="apiHealthInfo"></div>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'http://localhost:8000';
+  let selectedFile = null;
+  let currentResults = null;
+
+  // Update slider values
+  document.getElementById('confidence').addEventListener('input', (e) => {
+    document.getElementById('confValue').textContent = e.target.value;
+  });
+  document.getElementById('iou').addEventListener('input', (e) => {
+    document.getElementById('iouValue').textContent = e.target.value;
+  });
+
+  // Check API status on load
+  window.addEventListener('load', () => {
+    checkApiStatus();
+    setInterval(checkApiStatus, 10000);
+  });
+
+  // Drag and drop
+  const uploadArea = document.getElementById('uploadArea');
+  uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.classList.add('drag-over');
+  });
+  uploadArea.addEventListener('dragleave', () => {
+    uploadArea.classList.remove('drag-over');
+  });
+  uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      handleFileSelect({ target: { files } });
+    }
+  });
+
+  function triggerFileInput() {
+    document.getElementById('fileInput').click();
+  }
+
+  function handleFileSelect(event) {
+    const files = event.target.files;
+    if (files.length === 0) return;
+
+    selectedFile = files[0];
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      document.getElementById('previewImage').src = e.target.result;
+      document.getElementById('previewSection').classList.add('active');
+      document.getElementById('detectBtn').style.display = 'block';
+    };
+    reader.readAsDataURL(selectedFile);
+  }
+
+  async function runDetection() {
+    if (!selectedFile) return;
+
+    const conf = parseFloat(document.getElementById('confidence').value);
+    const iou = parseFloat(document.getElementById('iou').value);
+
+    document.getElementById('detectBtn').disabled = true;
+    document.getElementById('loadingBox').style.display = 'block';
+    document.getElementById('statsGrid').style.display = 'none';
+    document.getElementById('classCountsContainer').style.display = 'none';
+    document.getElementById('detectionsList').style.display = 'none';
+    document.getElementById('errorBox').innerHTML = '';
+    document.getElementById('successBox').innerHTML = '';
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    formData.append('conf', conf);
+    formData.append('iou', iou);
+    formData.append('return_image', 'true');
+
+    try {
+      const response = await fetch(`${API_URL}/predict/image`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`API Error: ${response.status}`);
+      }
+
+      const result = await response.json();
+      currentResults = result;
+
+      // Update stats
+      document.getElementById('totalDetections').textContent = result.total_detections;
+      document.getElementById('latency').textContent = result.latency_ms + 'ms';
+      document.getElementById('fps').textContent = result.fps;
+      document.getElementById('imageSize').textContent = `${result.image_size.width}×${result.image_size.height}`;
+
+      // Show stats
+      document.getElementById('statsGrid').style.display = 'grid';
+
+      // Show class counts
+      if (Object.keys(result.class_counts).length > 0) {
+        document.getElementById('classCountsContainer').style.display = 'block';
+        const countsList = document.getElementById('classCountsList');
+        countsList.innerHTML = '';
+        for (const [name, count] of Object.entries(result.class_counts)) {
+          countsList.innerHTML += `
+            <div class="result-card">
+              <div class="result-label">${name}</div>
+              <div class="result-value">${count}</div>
+            </div>
+          `;
+        }
+      }
+
+      // Show detections
+      if (result.detections.length > 0) {
+        document.getElementById('detectionsList').style.display = 'block';
+        const list = document.getElementById('detectionsList');
+        list.innerHTML = '';
+        result.detections.forEach((det) => {
+          list.innerHTML += `
+            <div class="detection-item">
+              <div>
+                <div class="detection-name">${det.class_name}</div>
+                <div style="font-size: 0.8rem; color: var(--muted);">
+                  Box: (${det.bbox.x1.toFixed(1)}, ${det.bbox.y1.toFixed(1)})
+                </div>
+              </div>
+              <div class="detection-confidence">${(det.confidence * 100).toFixed(1)}%</div>
+            </div>
+          `;
+        });
+      }
+
+      // Show annotated image
+      if (result.annotated_image_url) {
+        document.getElementById('annotatedImage').src = API_URL + result.annotated_image_url;
+        document.getElementById('annotatedContainer').style.display = 'block';
+        document.getElementById('noAnnotated').style.display = 'none';
+      }
+
+      // Show success message
+      document.getElementById('successBox').innerHTML = `
+        <div class="success-box">
+          ✓ Detection completed successfully!
+        </div>
+      `;
+    } catch (error) {
+      console.error('Detection error:', error);
+      document.getElementById('errorBox').innerHTML = `
+        <div class="error-box">
+          ✗ Error: ${error.message}
+        </div>
+      `;
+    } finally {
+      document.getElementById('detectBtn').disabled = false;
+      document.getElementById('loadingBox').style.display = 'none';
+    }
+  }
+
+  async function checkApiStatus() {
+    try {
+      const response = await fetch(`${API_URL}/health`);
+      if (response.ok) {
+        const data = await response.json();
+        const badge = data.model_loaded
+          ? '<div class="status-badge online"><div class="status-dot"></div> API Online</div>'
+          : '<div class="status-badge offline"><div class="status-dot"></div> Model Not Loaded</div>';
+        document.getElementById('apiStatus').innerHTML = badge.split('>')[1].split('<')[0];
+        document.getElementById('apiHealthInfo').innerHTML = `
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div>
+              <div style="font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Status</div>
+              <div style="color: var(--accent);">${data.status}</div>
+            </div>
+            <div>
+              <div style="font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Model Loaded</div>
+              <div style="color: ${data.model_loaded ? 'var(--success)' : 'var(--accent2)'};">${data.model_loaded ? 'Yes' : 'No'}</div>
+            </div>
+            <div>
+              <div style="font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Uptime</div>
+              <div style="color: var(--accent);">${data.uptime_sec}s</div>
+            </div>
+          </div>
+        `;
+      } else {
+        document.getElementById('apiStatus').textContent = 'API Offline';
+        document.getElementById('apiHealthInfo').innerHTML = '<div style="color: var(--accent2);">Cannot connect to API</div>';
+      }
+    } catch (error) {
+      console.error('Status check failed:', error);
+      document.getElementById('apiStatus').textContent = 'API Offline';
+      document.getElementById('apiHealthInfo').innerHTML = '<div style="color: var(--accent2);">Connection failed</div>';
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('authenticated');
+    window.location.href = 'index.html';
+  }
+
+  // Check if user is authenticated
+  window.addEventListener('load', () => {
+    if (!localStorage.getItem('authenticated')) {
+      window.location.href = 'index.html';
+    }
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,103 @@
+# ===================================================
+# TrafficAI — YOLOv8 Project Configuration
+# ===================================================
+
+project:
+  name: TrafficAI-YOLOv8
+  version: "1.0.0"
+  description: Real-time traffic vehicle detection using YOLOv8
+
+# ---- Model Configuration ----
+model:
+  architecture: yolov8n           # yolov8n | yolov8s | yolov8m | yolov8l | yolov8x
+  pretrained_weights: yolov8n.pt  # Base COCO pretrained weights
+  best_weights: model/yolov8/best.pt
+  last_weights: model/yolov8/last.pt
+  input_size: 640                 # Image size for inference (px)
+  num_classes: 8
+
+# ---- Training Configuration ----
+training:
+  epochs: 100
+  batch_size: 16
+  img_size: 640
+  lr0: 0.01                       # Initial learning rate
+  lrf: 0.01                       # Final learning rate factor
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 3
+  patience: 20                    # Early stopping patience
+  optimizer: SGD                  # SGD | Adam | AdamW
+  augment: true
+  mosaic: 1.0
+  mixup: 0.1
+  copy_paste: 0.1
+  flipud: 0.0
+  fliplr: 0.5
+  degrees: 0.0
+  translate: 0.1
+  scale: 0.5
+  shear: 0.0
+  perspective: 0.0
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+  save_period: 10                 # Save checkpoint every N epochs
+  device: "0"                     # GPU device id (use 'cpu' for CPU only)
+  workers: 8
+  project: runs/train
+  name: traffic_detection
+  exist_ok: false
+  pretrained: true
+  verbose: true
+  seed: 42
+  deterministic: true
+  single_cls: false
+  rect: false
+  cos_lr: false
+  close_mosaic: 10                # Disable mosaic last N epochs
+  resume: false
+  amp: true                       # Automatic mixed precision
+
+# ---- Inference Configuration ----
+inference:
+  conf_threshold: 0.45
+  iou_threshold: 0.50
+  max_detections: 300
+  save_crops: false
+  save_txt: true
+  save_conf: true
+  line_thickness: 2
+  hide_labels: false
+  hide_conf: false
+  agnostic_nms: false
+  augment: false
+  half: false                     # FP16 inference (GPU only)
+
+# ---- API Configuration ----
+api:
+  host: "0.0.0.0"
+  port: 8000
+  upload_dir: app/uploads
+  results_dir: app/results
+  max_file_size_mb: 50
+  allowed_extensions: [jpg, jpeg, png, mp4, avi, mov]
+  cors_origins: ["*"]
+
+# ---- Dataset Paths ----
+data:
+  yaml: data/data.yaml
+  train_images: data/images/train
+  val_images: data/images/val
+  test_images: data/images/test
+  train_labels: data/labels/train
+  val_labels: data/labels/val
+  test_labels: data/labels/test
+
+# ---- Logging ----
+logging:
+  level: INFO
+  log_file: logs/training.log
+  tensorboard: true
+  wandb: false
+  wandb_project: trafficai-yolov8

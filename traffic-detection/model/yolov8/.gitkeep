@@ -1,0 +1,4 @@
+# Place your trained best.pt here after running:
+#   python src/train.py
+# Or download a pretrained model:
+#   yolo detect model=yolov8n.pt

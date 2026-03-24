@@ -1,0 +1,31 @@
+# .dockerignore — TrafficAI
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+.venv/
+venv/
+*.egg-info/
+
+# Large data files
+data/images/
+data/labels/
+data/raw/
+
+# Notebooks (not needed in container)
+notebooks/
+
+# Test files
+tests/
+
+# Dev configs
+.env.local
+*.log
+
+# Existing runs output
+runs/
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrafficAI — Secure Access</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #06070d;
+    --surface: #0e1120;
+    --border: #1e2235;
+    --accent: #00e5ff;
+    --accent2: #ff3d71;
+    --accent3: #a259ff;
+    --text: #e8eaf2;
+    --muted: #6b7094;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ANIMATED GRID BG */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 30%, transparent 100%);
+    animation: gridShift 20s linear infinite;
+  }
+  @keyframes gridShift { 0%{background-position:0 0} 100%{background-position:60px 60px} }
+
+  .orb { position:fixed; border-radius:50%; filter:blur(120px); pointer-events:none; z-index:0; }
+  .orb1 { width:700px;height:700px;background:rgba(0,229,255,0.06);top:-200px;left:-200px; animation:orbFloat 12s ease-in-out infinite; }
+  .orb2 { width:500px;height:500px;background:rgba(162,89,255,0.05);bottom:-100px;right:-100px; animation:orbFloat 16s ease-in-out infinite reverse; }
+  @keyframes orbFloat { 0%,100%{transform:translate(0,0)} 50%{transform:translate(30px,30px)} }
+
+  /* SCAN LINES */
+  body::after {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:9999;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.015) 2px, rgba(0,0,0,0.015) 4px);
+  }
+
+  /* NAV */
+  nav {
+    position:relative; z-index:10;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 3rem; height:70px;
+    border-bottom:1px solid var(--border);
+    background: rgba(6,7,13,0.85); backdrop-filter:blur(16px);
+  }
+  .logo {
+    font-family:'Syne',sans-serif; font-weight:800; font-size:1.4rem;
+    color:var(--accent); letter-spacing:-0.02em;
+    display:flex; align-items:center; gap:10px; text-decoration:none;
+  }
+  .logo-dot { width:8px;height:8px;background:var(--accent2);border-radius:50%;animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+  .nav-back {
+    font-family:'Space Mono',monospace; font-size:0.75rem; color:var(--muted);
+    text-decoration:none; letter-spacing:0.08em; text-transform:uppercase;
+    transition:color 0.2s; display:flex; align-items:center; gap:6px;
+  }
+  .nav-back:hover { color:var(--accent); }
+
+  /* MAIN */
+  main {
+    flex:1; display:flex; align-items:center; justify-content:center;
+    padding:2rem; position:relative; z-index:1;
+  }
+
+  .login-panel {
+    width:100%; max-width:480px;
+    animation: panelIn 0.7s cubic-bezier(0.16,1,0.3,1) both;
+  }
+  @keyframes panelIn { from{opacity:0;transform:translateY(32px) scale(0.97)} to{opacity:1;transform:none} }
+
+  /* TOP LABEL */
+  .panel-label {
+    font-family:'Space Mono',monospace; font-size:0.7rem;
+    color:var(--accent); letter-spacing:0.2em; text-transform:uppercase;
+    margin-bottom:2rem; display:flex; align-items:center; gap:10px;
+  }
+  .panel-label::before {
+    content:''; flex:1; height:1px; background:linear-gradient(90deg, transparent, var(--accent));
+  }
+  .panel-label::after {
+    content:''; flex:1; height:1px; background:linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scanTop 3s linear infinite;
+  }
+  @keyframes scanTop {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .card-icon {
+    width:56px; height:56px; border-radius:14px;
+    background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.2);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.6rem; margin-bottom:1.75rem;
+  }
+
+  .card-title {
+    font-family:'Syne',sans-serif; font-weight:800; font-size:2rem;
+    letter-spacing:-0.04em; margin-bottom:0.5rem;
+  }
+  .card-sub { color:var(--muted); font-size:0.92rem; margin-bottom:2.5rem; }
+
+  /* FORM */
+  .field { margin-bottom:1.5rem; }
+  .field label {
+    display:block; font-family:'Space Mono',monospace; font-size:0.7rem;
+    color:var(--muted); letter-spacing:0.12em; text-transform:uppercase;
+    margin-bottom:0.6rem;
+  }
+  .input-wrap { position:relative; }
+  .input-wrap input {
+    width:100%; background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border); border-radius:10px;
+    padding:0.9rem 1.25rem 0.9rem 3rem;
+    color:var(--text); font-family:'DM Sans',sans-serif; font-size:1rem;
+    outline:none; transition:all 0.2s;
+    letter-spacing: 0.2em;
+  }
+  .input-wrap input:focus {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.05);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.1);
+  }
+  .input-wrap input.error-state {
+    border-color: var(--accent2);
+    background: rgba(255,61,113,0.05);
+    box-shadow: 0 0 0 3px rgba(255,61,113,0.1);
+  }
+  .input-icon {
+    position:absolute; left:1rem; top:50%; transform:translateY(-50%);
+    font-size:1rem; opacity:0.5;
+  }
+  .toggle-pass {
+    position:absolute; right:1rem; top:50%; transform:translateY(-50%);
+    background:none; border:none; cursor:pointer; color:var(--muted);
+    font-size:0.85rem; padding:0; transition:color 0.2s;
+  }
+  .toggle-pass:hover { color:var(--accent); }
+
+  /* ERROR */
+  .error-msg {
+    display:none; margin-top:0.5rem;
+    font-family:'Space Mono',monospace; font-size:0.72rem; color:var(--accent2);
+    letter-spacing:0.05em; align-items:center; gap:6px;
+  }
+  .error-msg.visible { display:flex; animation: errShake 0.4s ease; }
+  @keyframes errShake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 60%{transform:translateX(6px)}
+  }
+
+  /* ATTEMPTS */
+  .attempts-bar {
+    display:flex; gap:6px; margin-bottom:2rem;
+  }
+  .attempt-dot {
+    width:8px; height:8px; border-radius:50%;
+    background: var(--border); transition: background 0.3s;
+  }
+  .attempt-dot.used { background: var(--accent2); }
+
+  /* SUBMIT */
+  .btn-login {
+    width:100%; padding:1rem;
+    background: var(--accent); color:#000;
+    font-family:'Syne',sans-serif; font-weight:800; font-size:1rem;
+    border:none; border-radius:10px; cursor:pointer;
+    letter-spacing:0.04em; transition:all 0.2s;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    position:relative; overflow:hidden;
+  }
+  .btn-login:hover { background:#fff; transform:translateY(-2px); box-shadow:0 12px 40px rgba(0,229,255,0.3); }
+  .btn-login:active { transform:translateY(0); }
+  .btn-login.loading { pointer-events:none; opacity:0.8; }
+  .btn-login.loading .btn-text { opacity:0; }
+  .btn-login.loading::after {
+    content:''; position:absolute; width:20px; height:20px;
+    border:2px solid #000; border-top-color:transparent;
+    border-radius:50%; animation:spin 0.6s linear infinite;
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* SUCCESS STATE */
+  .success-overlay {
+    position:fixed; inset:0; z-index:100;
+    background:var(--bg); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:1.5rem;
+    opacity:0; pointer-events:none; transition:opacity 0.5s;
+  }
+  .success-overlay.active { opacity:1; pointer-events:all; }
+  .success-icon {
+    width:80px; height:80px; border-radius:50%;
+    background:rgba(0,229,255,0.15); border:2px solid var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    font-size:2rem; animation: successPop 0.5s cubic-bezier(0.16,1,0.3,1) both;
+  }
+  @keyframes successPop { from{transform:scale(0)} to{transform:scale(1)} }
+  .success-text {
+    font-family:'Syne',sans-serif; font-weight:800; font-size:1.5rem;
+    color:var(--accent); letter-spacing:-0.02em;
+  }
+  .success-sub { color:var(--muted); font-size:0.9rem; }
+  .progress-bar {
+    width:200px; height:3px; background:var(--border); border-radius:2px; overflow:hidden;
+  }
+  .progress-fill {
+    height:100%; background:var(--accent); width:0; border-radius:2px;
+    transition:width 1.5s linear;
+  }
+
+  /* HINT */
+  .hint-box {
+    margin-top:1.5rem; padding:1rem 1.25rem;
+    background: rgba(0,229,255,0.04); border: 1px solid rgba(0,229,255,0.1);
+    border-radius:10px; display:flex; align-items:center; gap:10px;
+  }
+  .hint-text { font-size:0.82rem; color:var(--muted); }
+  .hint-text strong { color:var(--text); }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<nav>
+  <a href="index.html" class="logo">
+    <div class="logo-dot"></div>
+    TrafficAI
+  </a>
+  <a href="index.html" class="nav-back">← Back to Home</a>
+</nav>
+
+<main>
+  <div class="login-panel">
+    <div class="panel-label">Secure Access Portal</div>
+
+    <div class="card">
+      <div class="card-icon">🔐</div>
+      <div class="card-title">Welcome back.</div>
+      <div class="card-sub">Enter your access token to continue to the platform.</div>
+
+      <div class="attempts-bar" id="attemptsBar">
+        <div class="attempt-dot" id="d1"></div>
+        <div class="attempt-dot" id="d2"></div>
+        <div class="attempt-dot" id="d3"></div>
+      </div>
+
+      <div class="field">
+        <label>Access Token</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔑</span>
+          <input type="password" id="tokenInput" placeholder="Enter token..." autocomplete="off" />
+          <button class="toggle-pass" id="togglePass" type="button" onclick="toggleVisibility()">SHOW</button>
+        </div>
+        <div class="error-msg" id="errorMsg">✗ &nbsp;Invalid token. Access denied.</div>
+      </div>
+
+      <button class="btn-login" id="loginBtn" onclick="handleLogin()">
+        <span class="btn-text">⚡ Authenticate & Enter</span>
+      </button>
+
+      <div class="hint-box">
+        <span style="font-size:1rem">💡</span>
+        <div class="hint-text">Platform access is restricted. Contact your administrator if you need credentials.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- SUCCESS OVERLAY -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-icon">✓</div>
+  <div class="success-text">Access Granted</div>
+  <div class="success-sub">Redirecting to dashboard...</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+<script>
+  const FIXED_TOKEN = "deep27";
+  let isAuthenticated = false;
+  let attempts = 0;
+  const MAX_ATTEMPTS = 3;
+
+  const tokenInput = document.getElementById('tokenInput');
+  const errorMsg = document.getElementById('errorMsg');
+  const loginBtn = document.getElementById('loginBtn');
+
+  tokenInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+    if (errorMsg.classList.contains('visible')) {
+      errorMsg.classList.remove('visible');
+      tokenInput.classList.remove('error-state');
+    }
+  });
+
+  function toggleVisibility() {
+    const btn = document.getElementById('togglePass');
+    if (tokenInput.type === 'password') {
+      tokenInput.type = 'text';
+      btn.textContent = 'HIDE';
+    } else {
+      tokenInput.type = 'password';
+      btn.textContent = 'SHOW';
+    }
+  }
+
+  function markAttempt() {
+    attempts++;
+    const dot = document.getElementById('d' + attempts);
+    if (dot) dot.classList.add('used');
+  }
+
+  async function handleLogin() {
+    if (attempts >= MAX_ATTEMPTS) return;
+
+    const val = tokenInput.value.trim();
+    if (!val) {
+      tokenInput.focus();
+      return;
+    }
+
+    loginBtn.classList.add('loading');
+    await new Promise(r => setTimeout(r, 900));
+    loginBtn.classList.remove('loading');
+
+    if (val === FIXED_TOKEN) {
+      isAuthenticated = true;
+      localStorage.setItem('authenticated', 'true');
+      const overlay = document.getElementById('successOverlay');
+      overlay.classList.add('active');
+      setTimeout(() => {
+        document.getElementById('progressFill').style.width = '100%';
+      }, 100);
+      setTimeout(() => {
+        window.location.href = 'dashboard.html';
+      }, 1800);
+    } else {
+      markAttempt();
+      errorMsg.classList.remove('visible');
+      void errorMsg.offsetWidth;
+      errorMsg.classList.add('visible');
+      tokenInput.classList.add('error-state');
+      tokenInput.value = '';
+
+      if (attempts >= MAX_ATTEMPTS) {
+        loginBtn.disabled = true;
+        loginBtn.style.opacity = '0.4';
+        loginBtn.style.cursor = 'not-allowed';
+        document.getElementById('errorMsg').textContent = '✗  Too many failed attempts. Access locked.';
+      }
+    }
+  }
+</script>
+</body>
+</html>

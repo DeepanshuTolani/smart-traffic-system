@@ -1,0 +1,44 @@
+# ================================================
+# TrafficAI — YOLOv8 Traffic Detection
+# ================================================
+
+# Core ML
+ultralytics==8.3.182          # YOLOv8 + YOLO infrastructure
+torch>=2.0.0                  # PyTorch (GPU if CUDA available)
+torchvision>=0.15.0           # Image transforms
+
+# API
+fastapi==0.116.1
+uvicorn[standard]==0.35.0
+python-multipart==0.0.6
+python-dotenv==1.1.1
+
+# Computer Vision
+opencv-python-headless==4.10.0.84   # Headless for Docker
+pillow==11.3.0
+
+# Data / Science
+numpy==2.2.6
+pandas==2.2.3
+pyyaml==6.0.2
+scipy>=1.11.0
+
+# Validation
+pydantic==2.11.7
+
+# Dataset tools (optional — for Roboflow download)
+# roboflow>=1.1.0
+
+# Visualisation (for notebooks)
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+httpx>=0.24.0                 # FastAPI async test client
+
+# Export formats (optional)
+# onnx>=1.14.0
+# onnxruntime>=1.16.0
+# openvino>=2023.0
